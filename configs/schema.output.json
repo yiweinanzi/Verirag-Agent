@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://verirag.example.com/output.schema.json",
+  "title": "VeriRAG Output Schema",
+  "description": "结构化输出格式，包含答案、引用、证据和验证信息",
+  "type": "object",
+  "required": ["answer", "citations", "claims", "evidence", "metadata"],
+  "properties": {
+    "answer": {
+      "type": "string",
+      "description": "最终生成的答案文本",
+      "minLength": 1
+    },
+    "citations": {
+      "type": "array",
+      "description": "引用列表",
+      "items": {
+        "type": "object",
+        "required": ["id", "source", "text", "relevance_score"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "引用唯一标识"
+          },
+          "source": {
+            "type": "string",
+            "description": "来源文档路径或URL"
+          },
+          "text": {
+            "type": "string",
+            "description": "引用的原文片段"
+          },
+          "relevance_score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "相关性分数"
+          },
+          "retriever_type": {
+            "type": "string",
+            "enum": ["dense", "graph", "structured"],
+            "description": "检索器类型"
+          }
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "description": "答案中的原子事实声明",
+      "items": {
+        "type": "object",
+        "required": ["claim_text", "supported", "supporting_citations"],
+        "properties": {
+          "claim_text": {
+            "type": "string",
+            "description": "声明文本"
+          },
+          "supported": {
+            "type": "boolean",
+            "description": "是否被证据支持"
+          },
+          "supporting_citations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "支持该声明的引用ID列表"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "置信度"
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "description": "检索到的证据列表",
+      "items": {
+        "type": "object",
+        "required": ["text", "source", "score"],
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "metadata": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "required": ["verifier_score", "retrieval_strategy", "safety_check"],
+      "properties": {
+        "verifier_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "验证器总分"
+        },
+        "retrieval_strategy": {
+          "type": "object",
+          "properties": {
+            "weights": {
+              "type": "object",
+              "properties": {
+                "dense": {"type": "number"},
+                "graph": {"type": "number"},
+                "structured": {"type": "number"}
+              }
+            },
+            "total_retrieved": {
+              "type": "integer"
+            }
+          }
+        },
+        "safety_check": {
+          "type": "object",
+          "required": ["passed", "categories"],
+          "properties": {
+            "passed": {
+              "type": "boolean"
+            },
+            "categories": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "llama_guard_score": {
+              "type": "number"
+            }
+          }
+        },
+        "trace_id": {
+          "type": "string",
+          "description": "可追溯的trace ID"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}
+

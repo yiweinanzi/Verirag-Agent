@@ -1,0 +1,28 @@
+{
+  "timestamp": "2025-11-11T21:39:37.067863",
+  "system": "VeriRAG-Agent",
+  "dataset": "CMRC2018",
+  "subset_size": 100,
+  "models": {
+    "embedding": "Qwen3-Embedding-8B (4096-dim)",
+    "reranker": "Qwen3-Reranker-8B"
+  },
+  "baselines": {
+    "naive_rag": {
+      "avg_latency_ms": 548.6177802085876,
+      "avg_top1_score": 0.6403382229804992,
+      "total_queries": 100
+    },
+    "hybrid_rag": {
+      "avg_latency_ms": 1677.1988534927368,
+      "avg_top1_rerank_score": 1.6787369188666343,
+      "total_queries": 100
+    }
+  },
+  "metrics": {
+    "improvement": {
+      "latency_increase_pct": 205.71354301624277,
+      "score_improvement": 1.038398695886135
+    }
+  }
+}

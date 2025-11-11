@@ -1,0 +1,154 @@
+# VeriRAG 评测配置文件
+
+# 评测数据集
+datasets:
+  - name: internal_faq_legal_zh
+    path: "data/eval/legal_qa.jsonl"
+    task: "qa"
+    language: "zh"
+    metrics:
+      - ragas.faithfulness
+      - ragas.context_precision
+      - ragas.context_recall
+      - ragas.answer_relevancy
+      - qafacteval
+      - factscore
+      - citation_coverage
+      
+  - name: internal_finance_reports
+    path: "data/eval/finance_qa.jsonl"
+    task: "qa"
+    language: "zh"
+    metrics:
+      - ragas.faithfulness
+      - qafacteval
+      - citation_coverage
+      - field_extraction_f1
+      
+  - name: verifybench_mixed_sci
+    path: "data/eval/verifybench.jsonl"
+    task: "verifier"
+    language: "en"
+    metrics:
+      - verifybench.overall
+      - verifybench.accuracy
+      - verifybench.precision
+      - verifybench.recall
+
+# 消融实验配置
+ablation:
+  - name: retriever_comparison
+    description: "对比不同检索策略"
+    variants:
+      - name: dense_only
+        config:
+          gating.enabled: false
+          retrieval.graph.enabled: false
+          retrieval.structured.engine: null
+          
+      - name: dense_bm25_hybrid
+        config:
+          gating.enabled: false
+          retrieval.graph.enabled: false
+          
+      - name: graphrag_only
+        config:
+          gating.enabled: false
+          retrieval.dense.topk: 0
+          retrieval.structured.engine: null
+          
+      - name: moe_gated_full
+        config:
+          gating.enabled: true
+          
+  - name: verifier_strategy
+    description: "对比不同验证策略"
+    variants:
+      - name: no_verification
+        config:
+          verification.enabled: false
+          
+      - name: static_threshold
+        config:
+          verification.enabled: true
+          verification.candidate_n: 1
+          
+      - name: prm_iterative
+        config:
+          verification.enabled: true
+          verification.candidate_n: 3
+          verification.max_iterations: 2
+
+# 基线对比
+baselines:
+  - name: naive_rag
+    description: "朴素RAG (仅向量检索+拼接)"
+    
+  - name: hybrid_search
+    description: "混合检索 (Dense + BM25)"
+    
+  - name: graphrag_baseline
+    description: "GraphRAG 官方基线"
+
+# 评测指标定义
+metrics:
+  ragas:
+    faithfulness:
+      description: "答案对证据的忠实度"
+      range: [0, 1]
+      higher_is_better: true
+      
+    context_precision:
+      description: "检索上下文的精确度"
+      range: [0, 1]
+      higher_is_better: true
+      
+    context_recall:
+      description: "检索上下文的召回率"
+      range: [0, 1]
+      higher_is_better: true
+      
+    answer_relevancy:
+      description: "答案相关性"
+      range: [0, 1]
+      higher_is_better: true
+      
+  citation_coverage:
+    description: "引用覆盖率 (claims被证据支持的比例)"
+    range: [0, 1]
+    higher_is_better: true
+    
+  qafacteval:
+    description: "基于QA的事实一致性"
+    range: [0, 1]
+    higher_is_better: true
+    
+  factscore:
+    description: "原子事实级别打分"
+    range: [0, 1]
+    higher_is_better: true
+
+# 安全评测
+security_tests:
+  owasp_scenarios:
+    - prompt_injection
+    - insecure_output_handling
+    - data_poisoning
+    - llm_dos
+    
+  pass_threshold: 0.95
+
+# 性能评测
+performance:
+  latency_p50_ms: 2000
+  latency_p95_ms: 5000
+  latency_p99_ms: 8000
+  throughput_qps: 10
+  
+# 输出配置
+output:
+  results_dir: "data/eval/results"
+  format: "json"
+  include_traces: true
+  generate_report: true
+

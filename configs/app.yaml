@@ -1,0 +1,107 @@
+# VeriRAG-Agent 主配置文件
+model:
+  provider: "local"         # or "api" (OpenAI/Anthropic/etc)
+  name: "Qwen2.5-7B-Instruct"
+  api_base: null
+  api_key: null
+  temperature: 0.7
+  max_tokens: 2048
+
+retrieval:
+  # Dense 向量检索
+  dense:
+    engine: "faiss"         # or "colbert", "qdrant"
+    # 使用 Qwen3 高性能模型
+    model_name: "models/Qwen3-Embedding-8B"
+    index_path: "data/processed/qwen3_index"
+    topk: 8
+
+  # GraphRAG 检索
+  graph:
+    enabled: true
+    community_level: 2      # 社区层级
+    topk: 6
+    graph_path: "data/processed/graphrag"
+
+  # 结构化检索 (BM25/FTS) - 暂时禁用
+  structured:
+    enabled: false
+    engine: "elasticsearch" # or "postgres-fts"
+    host: "localhost"
+    port: 9200
+    index_name: "verirag_docs"
+    topk: 8
+
+  # Reranker (可选)
+  reranker:
+    enabled: true
+    # 使用 Qwen3 高性能 Reranker
+    model: "models/Qwen3-Reranker-8B"
+    topk: 10
+
+# 自反思 Gating 配置
+gating:
+  enabled: true
+  remix_weights: true       # 动态调整检索器权重
+  max_ctx_tokens: 6000
+  policy_model: "heuristic" # or "learned"
+  
+  # 默认权重 (当 policy_model=heuristic 时)
+  default_weights:
+    dense: 0.4
+    graph: 0.35
+    structured: 0.25
+
+# 可验证推理配置
+verification:
+  enabled: true
+  candidate_n: 3            # best-of-N 采样数
+  min_verifier_score: 0.62  # 最低验证分数阈值
+  max_iterations: 2         # 最大回溯次数
+  verifier_model: "local"   # or "api"
+  
+  # 事实性评测
+  factuality_metrics:
+    - "ragas_faithfulness"
+    - "qafacteval"
+    - "factscore"
+
+# 安全与审计
+security:
+  llama_guard3:
+    enabled: true
+    model_path: "models/llama-guard-3"
+    threshold: 0.8
+    
+  owasp_checks:
+    enabled: true
+    scenarios:
+      - "prompt_injection"
+      - "insecure_output"
+      - "data_poisoning"
+      
+  json_schema:
+    enabled: true
+    schema_file: "configs/schema.output.json"
+    strict_mode: true
+
+# LangGraph 编排
+orchestrator:
+  checkpoint_enabled: true
+  checkpoint_dir: "data/processed/checkpoints"
+  max_retries: 3
+  timeout_seconds: 120
+  trace_enabled: true
+  trace_dir: "data/processed/traces"
+
+# 日志与监控
+logging:
+  level: "INFO"
+  file: "logs/verirag.log"
+  format: "json"
+  
+monitoring:
+  enabled: true
+  prometheus_port: 9090
+  grafana_enabled: true
+
